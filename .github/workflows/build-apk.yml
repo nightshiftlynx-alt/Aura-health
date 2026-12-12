@@ -21,8 +21,24 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Check files
+        run: ls -R . | head -50
+
+      - name: Create Android scaffold
+        run: flutter create --org com.aura --project-name aura_health --platforms android .
+
+      - name: Patch manifest and minSdk
+        run: |
+          MAN=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' $MAN || sed -i '0,/<application/s//<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' $MAN
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$f" ] && sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$f" || true
+          done
+
+      - run: flutter pub get
+
       - name: Build APK
-        run: bash setup.sh
+        run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
